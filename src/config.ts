@@ -35,6 +35,21 @@ export interface Config {
 const list = (v: string | undefined): string[] =>
   (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
+/**
+ * A PEM key as a host's variable field gives it back: line breaks may be real, written as `\n`,
+ * or both (a pasted file with `\n` added), and may carry `\r`. Blank lines inside a PEM make
+ * the key unreadable, so every line is trimmed and empty ones dropped.
+ */
+export function normalizePem(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const lines = value
+    .replace(/\\n/g, "\n")
+    .split(/\r?\n|\r/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return lines.length ? `${lines.join("\n")}\n` : undefined;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const missing: string[] = [];
   const req = (k: string): string => {
@@ -43,9 +58,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     return v ?? "";
   };
 
-  let privateKey = env.GITHUB_APP_PRIVATE_KEY?.replace(/\\n/g, "\n").trim() || undefined;
+  let privateKey = normalizePem(env.GITHUB_APP_PRIVATE_KEY);
   if (!privateKey && env.GITHUB_APP_PRIVATE_KEY_PATH) {
-    privateKey = readFileSync(env.GITHUB_APP_PRIVATE_KEY_PATH, "utf8");
+    privateKey = normalizePem(readFileSync(env.GITHUB_APP_PRIVATE_KEY_PATH, "utf8"));
   }
 
   const cfg: Config = {
