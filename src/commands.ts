@@ -143,7 +143,7 @@ export function describe(o: SyncOutcome): string {
     case "granted": return "You are a contributor, the Contributor role is granted.";
     case "kept": return "You are a contributor, the role stays.";
     case "revoked": return "No contribution found any more, the role is removed.";
-    case "none": return "No commits found on the default branch of our repositories yet, so no role yet. Linked members are rechecked automatically.";
+    case "none": return "No accepted pull request of yours found in our repositories yet (approved in a review, or merged), so no role yet. Linked members are rechecked automatically.";
     case "error": return "I could not check right now. Your role is unchanged; it will be checked again later.";
     case "not_member": return "That user is not in this server.";
     case "not_linked": return "That user has not linked GitHub.";

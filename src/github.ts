@@ -34,13 +34,21 @@ export interface GithubAuth {
 const API = "https://api.github.com";
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
+/** The two ways a pull request counts as accepted; each is its own search. */
+const ACCEPTED_PULL_REQUEST_QUALIFIERS = ["review:approved", "is:merged"] as const;
+/** GitHub's largest search page: enough for any member's accepted pull requests here. */
+const SEARCH_PAGE_SIZE = 100;
+
+/** "owner/name" from a search item's `https://api.github.com/repos/owner/name`. */
+const repoFromUrl = (url: string | undefined): string => (url ?? "").replace(`${API}/repos/`, "");
+
 export class GitHub {
   private installToken?: { value: string; expires: number };
 
   constructor(
     private readonly auth: GithubAuth,
     private readonly repos: string[],
-    private readonly minCommits: number,
+    private readonly minPullRequests: number,
     private readonly fetchFn: FetchFn = fetch,
     private readonly now: () => number = Date.now,
   ) {}
@@ -84,33 +92,37 @@ export class GitHub {
   }
 
   /**
-   * Did this GitHub user author at least `minCommits` commits on the default branch of any
-   * configured repo? Never throws: failures become status "error" so that callers keep the
-   * current role state instead of stripping it because of an outage.
+   * Has this GitHub user opened at least `minPullRequests` pull requests in the configured repos
+   * that were accepted: approved in a review, or merged (a maintainer merging is acceptance even
+   * without a formal review)? Commits alone do not count. Never throws: failures become status
+   * "error" so that callers keep the current role state instead of stripping it because of an
+   * outage.
    */
   async checkContributor(login: string): Promise<CheckResult> {
-    const hit: string[] = [];
-    let failed: string | undefined;
-    for (const repo of this.repos) {
+    const accepted = new Map<number, string>();
+    const scope = this.repos.map((repo) => `repo:${repo}`).join(" ");
+    for (const acceptance of ACCEPTED_PULL_REQUEST_QUALIFIERS) {
+      const query = `is:pr author:${login} ${acceptance} ${scope}`;
       try {
-        // No `sha` parameter: GitHub lists the default branch.
         const res = await this.get(
-          `/repos/${repo}/commits?author=${encodeURIComponent(login)}&per_page=${Math.min(100, this.minCommits)}`,
+          `/search/issues?q=${encodeURIComponent(query)}&per_page=${SEARCH_PAGE_SIZE}`,
         );
         if (!res.ok) {
-          failed = `${repo}: HTTP ${res.status}`;
-          log.warn("github commit check failed", { repo, status: res.status });
-          continue;
+          log.warn("github pull request check failed", { acceptance, status: res.status });
+          return { status: "error", reason: `pull request search (${acceptance}): HTTP ${res.status}` };
         }
-        const commits = (await res.json()) as unknown[];
-        if (Array.isArray(commits) && commits.length >= this.minCommits) hit.push(repo);
+        const found = (await res.json()) as { items?: { id: number; repository_url?: string }[] };
+        for (const item of found.items ?? []) {
+          accepted.set(item.id, repoFromUrl(item.repository_url));
+        }
       } catch (e) {
-        failed = `${repo}: ${(e as Error).message}`;
-        log.warn("github commit check threw", { repo, error: e });
+        log.warn("github pull request check threw", { acceptance, error: e });
+        return { status: "error", reason: `pull request search (${acceptance}): ${(e as Error).message}` };
       }
     }
-    if (hit.length) return { status: "contributed", repos: hit };
-    if (failed) return { status: "error", reason: failed };
+    if (accepted.size >= this.minPullRequests) {
+      return { status: "contributed", repos: [...new Set(accepted.values())].filter(Boolean).sort() };
+    }
     return { status: "not_contributor" };
   }
 

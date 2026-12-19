@@ -15,7 +15,7 @@ export interface Config {
   gatewayUrl: string;
   prefix: string;
   repos: string[];
-  minCommits: number;
+  minPullRequests: number;
   github: {
     appId?: string;
     installationId?: string;
@@ -75,7 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     gatewayUrl: env.FLUXER_GATEWAY_URL?.trim() || "wss://gateway.fluxer.app",
     prefix: env.FLUXER_COMMAND_PREFIX || "!",
     repos: list(env.GITHUB_REPOS),
-    minCommits: Math.max(1, Number(env.CONTRIBUTOR_MIN_COMMITS ?? 1) || 1),
+    minPullRequests: Math.max(1, Number(env.CONTRIBUTOR_MIN_PULL_REQUESTS ?? 1) || 1),
     github: {
       appId: env.GITHUB_APP_ID?.trim() || undefined,
       installationId: env.GITHUB_APP_INSTALLATION_ID?.trim() || undefined,

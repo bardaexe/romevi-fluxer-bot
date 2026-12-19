@@ -10,51 +10,55 @@ import { mockFetch } from "./helpers.ts";
 const auth = { token: "t", clientId: "id", clientSecret: "sec" };
 const repos = ["o/a", "o/b"];
 
-test("contributor when author has a commit in any repo", async () => {
-  const { fn, calls } = mockFetch({
-    "GET /repos/o/a/commits": () => [],
-    "GET /repos/o/b/commits": () => [{ sha: "x" }],
+const pr = (id: number, repo: string) => ({ id, repository_url: `https://api.github.com/repos/${repo}` });
+const search = (approved: object[], merged: object[]) =>
+  mockFetch({
+    "GET review%3Aapproved": () => ({ items: approved }),
+    "GET is%3Amerged": () => ({ items: merged }),
   });
+
+test("contributor when a pull request was approved", async () => {
+  const { fn, calls } = search([pr(1, "o/b")], []);
   const r = await new GitHub(auth, repos, 1, fn).checkContributor("alice");
   assert.deepEqual(r, { status: "contributed", repos: ["o/b"] });
-  assert.match(calls[0]!.url, /author=alice&per_page=1/);
+  const query = decodeURIComponent(calls[0]!.url);
+  assert.match(query, /is:pr author:alice review:approved repo:o\/a repo:o\/b/);
   assert.equal((calls[0]!.init!.headers as Record<string, string>).Authorization, "Bearer t");
 });
 
-test("not a contributor when no repo has commits", async () => {
-  const { fn } = mockFetch({ "GET /commits": () => [] });
-  const r = await new GitHub(auth, repos, 1, fn).checkContributor("bob");
-  assert.deepEqual(r, { status: "not_contributor" });
-});
-
-test("API failures give error, never not_contributor", async () => {
-  const { fn } = mockFetch({
-    "GET /repos/o/a/commits": () => new Response("{}", { status: 500 }),
-    "GET /repos/o/b/commits": () => [],
+test("contributor when a pull request was merged without a review", async () => {
+  const { fn } = search([], [pr(2, "o/a")]);
+  assert.deepEqual(await new GitHub(auth, repos, 1, fn).checkContributor("alice"), {
+    status: "contributed",
+    repos: ["o/a"],
   });
-  const r = await new GitHub(auth, repos, 1, fn).checkContributor("bob");
-  assert.equal(r.status, "error");
 });
 
-test("a hit wins even when another repo errors", async () => {
+test("not a contributor without an accepted pull request (commits do not count)", async () => {
+  const { fn, calls } = search([], []);
+  assert.deepEqual(await new GitHub(auth, repos, 1, fn).checkContributor("bob"), { status: "not_contributor" });
+  assert.ok(calls.every((c) => !c.url.includes("/commits")));
+});
+
+test("a search failure gives error, never not_contributor", async () => {
   const { fn } = mockFetch({
-    "GET /repos/o/a/commits": () => new Response("{}", { status: 403 }),
-    "GET /repos/o/b/commits": () => [{}],
+    "GET review%3Aapproved": () => new Response("{}", { status: 403 }),
+    "GET is%3Amerged": () => ({ items: [] }),
   });
-  assert.equal((await new GitHub(auth, repos, 1, fn).checkContributor("c")).status, "contributed");
+  assert.equal((await new GitHub(auth, repos, 1, fn).checkContributor("bob")).status, "error");
 });
 
-test("minimum commit count is honoured", async () => {
-  const { fn } = mockFetch({ "GET /commits": () => [{}] });
-  assert.equal((await new GitHub(auth, ["o/a"], 3, fn).checkContributor("d")).status, "not_contributor");
-  const { fn: fn2 } = mockFetch({ "GET /commits": () => [{}, {}, {}] });
-  assert.equal((await new GitHub(auth, ["o/a"], 3, fn2).checkContributor("d")).status, "contributed");
+test("the minimum counts a pull request that is both approved and merged once", async () => {
+  const { fn } = search([pr(7, "o/a")], [pr(7, "o/a")]);
+  assert.equal((await new GitHub(auth, repos, 2, fn).checkContributor("d")).status, "not_contributor");
+  const { fn: fn2 } = search([pr(7, "o/a")], [pr(8, "o/b")]);
+  assert.equal((await new GitHub(auth, repos, 2, fn2).checkContributor("d")).status, "contributed");
 });
 
 test("login is url-encoded", async () => {
-  const { fn, calls } = mockFetch({ "GET /commits": () => [] });
+  const { fn, calls } = search([], []);
   await new GitHub(auth, ["o/a"], 1, fn).checkContributor("a&b=c");
-  assert.match(calls[0]!.url, /author=a%26b%3Dc/);
+  assert.match(calls[0]!.url, /author%3Aa%26b%3Dc/);
 });
 
 test("app mode: signs a valid RS256 JWT and caches the installation token", async () => {

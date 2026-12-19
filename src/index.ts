@@ -15,7 +15,7 @@ const cfg = loadConfig();
 setLogLevel(cfg.logLevel);
 
 const store = new Store(cfg.databasePath);
-const github = new GitHub(cfg.github, cfg.repos, cfg.minCommits);
+const github = new GitHub(cfg.github, cfg.repos, cfg.minPullRequests);
 const rest = new FluxerRest(cfg.apiBase, cfg.fluxerToken);
 const service = new ContributorService(cfg.guildId, cfg.contributorRoleId, store, github, rest);
 

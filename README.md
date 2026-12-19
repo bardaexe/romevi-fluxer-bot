@@ -20,9 +20,8 @@ Because the GitHub identity comes from GitHub and the Fluxer identity comes from
 
 ## What counts as a contribution
 
-`GET /repos/{owner}/{repo}/commits?author={login}` (default branch) returns at least `CONTRIBUTOR_MIN_COMMITS` commit(s) in at least one repo of `GITHUB_REPOS`. Notes:
+A pull request the member opened in one of `GITHUB_REPOS` that was **accepted**: approved in a review, or merged (a maintainer merging counts as acceptance even without a formal review). The member needs at least `CONTRIBUTOR_MIN_PULL_REQUESTS` of them (default 1). Commits alone, open pull requests waiting for review and closed ones that were not merged do not count. The bot asks GitHub's search for `is:pr author:LOGIN review:approved` and `is:pr author:LOGIN is:merged` over those repositories.
 
-- GitHub matches `author` by the account that owns the commit email. Commits made with an email that is not added to the person's GitHub account do not count. Tell contributors to add their commit email to GitHub.
 - If GitHub or Fluxer fails during a check, the bot **keeps the current role state** and retries on the next pass. It never removes the role because of an outage.
 - Re-check runs every `RECHECK_INTERVAL_MINUTES` (default 360). Members who left the server are unlinked.
 
