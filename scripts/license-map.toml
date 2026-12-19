@@ -1,0 +1,11 @@
+# Copyright (c) 2026 ROME VI and the ROME VI contributors.
+# SPDX-License-Identifier: LicenseRef-ROMEVI-1.0
+#
+# Which license each file of this repository is under: the root LICENSE in a form
+# scripts/check-licenses.py reads. Change this file and the root LICENSE together.
+
+default = "LicenseRef-ROMEVI-1.0"
+copyright = "Copyright (c) 2026 ROME VI and the ROME VI contributors."
+
+# Files with these extensions carry an SPDX-License-Identifier line in their first lines.
+headers = ["ts", "js", "mjs", "py"]

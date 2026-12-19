@@ -101,3 +101,9 @@ Built from Fluxer's public docs; no account was available to test. Smoke-test fi
 - `GET /guilds/{id}/members/{id}` returns `roles` (used to avoid redundant role writes).
 - The gateway URL from `GET /gateway/bot` is used; `FLUXER_GATEWAY_URL` is the fallback. The bot does not use `zstd-stream` compression.
 - No gateway resume: after a disconnect the bot re-identifies; messages sent during the gap are missed.
+
+## License
+
+Source-available, not open source: the bot is under the ROME VI Source-Available License 1.0
+(`LICENSES/ROMEVI-1.0.md`). `NOTICE.md` lists its development tools; `CONTRIBUTING.md` says how
+to contribute. "ROME VI" and its logos are not licensed.

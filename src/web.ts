@@ -1,3 +1,6 @@
+// Copyright (c) 2026 ROME VI and the ROME VI contributors.
+// SPDX-License-Identifier: LicenseRef-ROMEVI-1.0
+
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Store } from "./db.ts";
 import { sha256 } from "./db.ts";

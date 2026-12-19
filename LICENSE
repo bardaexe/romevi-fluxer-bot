@@ -1,0 +1,21 @@
+ROME VI community bot
+
+Copyright (c) 2026 ROME VI and the ROME VI contributors. All rights reserved.
+
+1. Main license
+
+   The files in this repository are licensed under the ROME VI Source-Available License,
+   version 1.0 (LICENSES/ROMEVI-1.0.md). They are source-available, not open source.
+
+2. Files under the GNU General Public License
+
+   None.
+
+3. Other licenses
+
+   None. The bot has no runtime dependencies; its development tools (TypeScript, tsx, the
+   Node.js type definitions) are under their own licenses: NOTICE.md.
+
+4. Names and pictures
+
+   "ROME VI" and its logos are not licensed by the above.

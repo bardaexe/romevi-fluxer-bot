@@ -2,6 +2,7 @@
   "name": "romevi-fluxer-bot",
   "version": "0.1.0",
   "private": true,
+  "license": "LicenseRef-ROMEVI-1.0",
   "description": "Fluxer bot for the ROME VI community: links GitHub accounts and grants the Contributor role.",
   "type": "module",
   "engines": { "node": ">=24" },

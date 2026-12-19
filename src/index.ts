@@ -1,3 +1,6 @@
+// Copyright (c) 2026 ROME VI and the ROME VI contributors.
+// SPDX-License-Identifier: LicenseRef-ROMEVI-1.0
+
 import { loadConfig } from "./config.ts";
 import { Store } from "./db.ts";
 import { Gateway, FluxerRest } from "./fluxer.ts";
