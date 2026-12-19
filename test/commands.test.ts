@@ -28,10 +28,39 @@ function setup(contributes = true) {
   return { store, fluxer, h, tick: (ms: number) => (now += ms), now: () => now };
 }
 
-test("link command points to the sign-in page", async () => {
+test("link command sends the sign-in steps by direct message", async () => {
   const { h, fluxer } = setup();
   await h.handle(msg("!link"));
-  assert.match(fluxer.sent[0]!.content, /https:\/\/bot\.example\/github\/login/);
+  const dm = fluxer.sent.find((s) => s.channel === "dm-u1");
+  assert.ok(dm, "steps go to the member's direct message");
+  assert.match(dm.content, /https:\/\/bot\.example\/github\/login/);
+  const notice = fluxer.sent.find((s) => s.channel === "c1");
+  assert.ok(notice && !/github\/login/.test(notice.content), "the channel only gets a notice");
+});
+
+test("link command falls back to the channel when direct messages are closed", async () => {
+  const { h, fluxer } = setup();
+  fluxer.dmClosed = true;
+  await h.handle(msg("!link"));
+  assert.equal(fluxer.sent.length, 1);
+  assert.equal(fluxer.sent[0]!.channel, "c1");
+  assert.match(fluxer.sent[0]!.content, /github\/login/);
+});
+
+test("verify works in a direct message and is not deleted there", async () => {
+  const { h, fluxer, store, now } = setup();
+  const code = store.createCode(100, "alice", 600_000, now());
+  const m = msg(`!verify ${code}`, "u1", { guild_id: undefined, channel_id: "dm-u1" });
+  await h.handle(m);
+  assert.ok(!fluxer.deleted.includes(m.id));
+  assert.deepEqual(fluxer.members.get("u1"), ["R"]);
+  assert.equal(fluxer.sent.at(-1)!.channel, "dm-u1");
+});
+
+test("staff commands are refused in a direct message", async () => {
+  const { h, fluxer } = setup();
+  await h.handle(msg("!recheck", "u1", { guild_id: undefined, channel_id: "dm-u1", member: { roles: ["staff"] } }));
+  assert.match(fluxer.sent.at(-1)!.content, /Only staff/);
 });
 
 test("full flow: code from the web page links the account and grants the role", async () => {

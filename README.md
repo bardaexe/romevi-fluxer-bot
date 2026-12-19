@@ -10,10 +10,10 @@ Links a member's GitHub account and gives the **Contributor** role to members wh
 
 Nobody types a token or password anywhere.
 
-1. Member sends `!link` in the link channel. The bot answers with the address of its sign-in page.
+1. Member sends `!link` in the link channel. The bot sends the steps and the address of its sign-in page by direct message (and only a short notice in the channel). If the member's direct messages are closed, it gives the steps in the channel instead.
 2. The page sends the browser to GitHub's OAuth web flow with a random single-use `state` (stored hashed, 10 minutes, also bound to the browser by an HttpOnly cookie). No scopes are requested: it only learns the GitHub user id and login. The user token is discarded immediately.
 3. The page shows a one-time 10-character code (stored hashed, 10 minutes, single use).
-4. Member sends `!verify CODE` on Fluxer. The bot deletes that message, looks the code up, and links the GitHub account to the **Fluxer author of that message** (the gateway proves who sent it). Max 5 attempts per member per 10 minutes.
+4. Member sends `!verify CODE` in the direct message with the bot (or in the link channel, where the bot deletes that message). The bot looks the code up, and links the GitHub account to the **Fluxer author of that message** (the gateway proves who sent it). Max 5 attempts per member per 10 minutes.
 5. The bot checks the repos and grants the role.
 
 Because the GitHub identity comes from GitHub and the Fluxer identity comes from the gateway, neither side can be spoofed by pasting a link. A GitHub account can be linked to only one member; links are keyed on the numeric GitHub id, so renames are followed.
@@ -37,7 +37,7 @@ Because the GitHub identity comes from GitHub and the Fluxer identity comes from
 | `!recheck [@user]` | staff (`FLUXER_ADMIN_ROLE_IDS` / `FLUXER_ADMIN_USER_IDS`) | recheck one member or everyone |
 | `!help` | anyone | list |
 
-If `FLUXER_COMMAND_CHANNEL_ID` is set the bot ignores everything outside that channel.
+If `FLUXER_COMMAND_CHANNEL_ID` is set the bot ignores everything outside that channel and its direct messages. In a direct message `!link`, `!verify`, `!unlink`, `!status` and `!help` work; `!recheck` needs the link channel, where staff roles are known.
 
 ## Setup
 

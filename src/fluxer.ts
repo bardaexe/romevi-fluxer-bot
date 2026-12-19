@@ -10,6 +10,8 @@ export interface FluxerApi {
   removeRole(guildId: string, userId: string, roleId: string): Promise<void>;
   sendMessage(channelId: string, content: string, replyTo?: string): Promise<void>;
   deleteMessage(channelId: string, messageId: string): Promise<void>;
+  /** The id of the direct-message channel with a user, opening it if needed. */
+  openDm(userId: string): Promise<string>;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -89,6 +91,14 @@ export class FluxerRest implements FluxerApi {
 
   async deleteMessage(channelId: string, messageId: string) {
     await this.must(await this.request("DELETE", `/channels/${channelId}/messages/${messageId}`), "delete message");
+  }
+
+  async openDm(userId: string) {
+    const res = await this.request("POST", "/users/@me/channels", { recipient_id: userId });
+    await this.must(res, "open direct message");
+    const channel = (await res.json()) as { id?: string };
+    if (!channel.id) throw new Error("open direct message failed: no channel id");
+    return channel.id;
   }
 }
 

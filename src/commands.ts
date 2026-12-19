@@ -47,8 +47,11 @@ export class CommandHandler {
 
   async handle(m: IncomingMessage): Promise<void> {
     if (m.author.bot || m.author.id === this.selfId()) return;
-    if (m.guild_id !== this.cfg.guildId) return;
-    if (this.cfg.commandChannelId && m.channel_id !== this.cfg.commandChannelId) return;
+    // A direct message has no community; the linking commands work there too, so a member's
+    // code never has to be posted in a channel. Everything else needs the community's channel.
+    const direct = !m.guild_id;
+    if (!direct && m.guild_id !== this.cfg.guildId) return;
+    if (!direct && this.cfg.commandChannelId && m.channel_id !== this.cfg.commandChannelId) return;
     if (!m.content.startsWith(this.cfg.prefix)) return;
 
     const [cmd = "", ...args] = m.content.slice(this.cfg.prefix.length).trim().split(/\s+/);
@@ -57,14 +60,27 @@ export class CommandHandler {
 
     try {
       switch (cmd.toLowerCase()) {
-        case "link":
-          return await reply(
-            `To link your GitHub account:\n1. Open ${this.cfg.publicUrl}/github/login and sign in with GitHub (this only proves who you are; no access to your account is given).\n2. Copy the code shown.\n3. Send \`${this.cfg.prefix}verify YOURCODE\` here. I delete that message right away.`,
-          );
+        case "link": {
+          const steps =
+            `To link your GitHub account:\n1. Open ${this.cfg.publicUrl}/github/login and sign in with GitHub (this only proves who you are; no access to your account is given).\n2. Copy the code shown.\n3. Send \`${this.cfg.prefix}verify YOURCODE\` here in this direct message.`;
+          if (direct) return await reply(steps);
+          try {
+            const dm = await this.fluxer.openDm(m.author.id);
+            await this.fluxer.sendMessage(dm, steps);
+            return await reply(`<@${m.author.id}> I sent you a direct message with the steps.`);
+          } catch (e) {
+            // Direct messages closed: the steps hold no secret, so give them here instead.
+            log.warn("direct message failed", { error: e });
+            return await reply(
+              `<@${m.author.id}> I could not send you a direct message (allow direct messages from this community's members to get them there). ${steps.replace("here in this direct message", "here; I delete that message right away")}`,
+            );
+          }
+        }
         case "verify": {
           const code = args[0] ?? "";
           // Remove the message first: the code is single use, but keep it off the screen anyway.
-          await this.fluxer.deleteMessage(m.channel_id, m.id).catch(() => undefined);
+          // A bot cannot delete a member's direct message, and nobody else sees it.
+          if (!direct) await this.fluxer.deleteMessage(m.channel_id, m.id).catch(() => undefined);
           if (!CODE_RE.test(code)) {
             return void (await this.fluxer.sendMessage(m.channel_id, `<@${m.author.id}> That is not a valid code. Start with \`${this.cfg.prefix}link\`.`));
           }
@@ -99,7 +115,8 @@ export class CommandHandler {
           );
         }
         case "recheck": {
-          if (!this.isAdmin(m)) return await reply("Only staff can use this.");
+          // Staff roles are only known in the community's channel, not in a direct message.
+          if (direct || !this.isAdmin(m)) return await reply("Only staff can use this, in the link channel.");
           const target = (args[0] ?? "").replace(/[<@!>]/g, "");
           if (target) {
             const out = await this.service.sync(target, { refreshLogin: true });

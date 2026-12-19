@@ -73,7 +73,7 @@ export function createWeb(
             "Almost done",
             `<p>Signed in as <b>${esc(who.login)}</b>.</p><p>Your code (valid 10 minutes, single use):</p>` +
               `<p style="font-size:2rem;letter-spacing:.2em;font-family:monospace">${esc(mine)}</p>` +
-              `<p>Send <code>${esc(prefix)}verify ${esc(mine)}</code> in the link channel on Fluxer. Do not share this code.</p>`,
+              `<p>Send <code>${esc(prefix)}verify ${esc(mine)}</code> in your direct message with the bot on Fluxer. Do not share this code.</p>`,
           ),
           { "Set-Cookie": "rv_state=; Max-Age=0; Path=/github" },
         );

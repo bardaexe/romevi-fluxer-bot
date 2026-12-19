@@ -25,6 +25,11 @@ export class FakeFluxer implements FluxerApi {
   async deleteMessage(_c: string, m: string) {
     this.deleted.push(m);
   }
+  dmClosed = false;
+  async openDm(userId: string) {
+    if (this.dmClosed) throw new Error("open direct message failed: HTTP 403");
+    return `dm-${userId}`;
+  }
 }
 
 export const msg = (content: string, author = "u1", extra: Partial<IncomingMessage> = {}): IncomingMessage => ({
